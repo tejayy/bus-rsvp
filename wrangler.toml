@@ -1,0 +1,10 @@
+name = "wedding-bus-rsvp"
+pages_build_output_dir = "public"
+compatibility_date = "2025-01-01"
+
+# Create a KV namespace in Cloudflare Dashboard or with:
+#   npx wrangler kv namespace create BUS_KV
+# Then replace the id below (or bind BUS_KV in Cloudflare Pages Dashboard -> Settings -> Functions).
+[[kv_namespaces]]
+binding = "BUS_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wedding Bus Seat Map — 40 Seats</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <div id="setupBanner" class="banner banner-warning hidden" role="alert"></div>
+      <div id="defaultPinBanner" class="banner banner-info hidden" role="status">
+        <span>
+          <strong>Heads up:</strong> You are using the default Host PIN (<code>1234</code>). Set
+          <code>HOST_PIN</code> in your Cloudflare Pages Environment Variables before sharing publicly.
+        </span>
+        <button type="button" class="btn-link" id="dismissPinNotice">Dismiss</button>
+      </div>
+
+      <header class="hero-card">
+        <div class="hero-top">
+          <div>
+            <p class="eyebrow">Wedding Bus Allotment</p>
+            <h1 id="busTitle">Wedding Family Bus</h1>
+            <p id="busSubtitle" class="subtitle">Private Chartered Coach (40 Seats)</p>
+          </div>
+          <div class="hero-actions">
+            <button type="button" id="refreshBtn" class="btn btn-ghost" title="Refresh latest seat status">
+              Refresh
+            </button>
+            <button type="button" id="whatsappBtn" class="btn btn-secondary">
+              Copy WhatsApp Update
+            </button>
+            <button type="button" id="hostModeBtn" class="btn btn-primary">
+              Host Mode
+            </button>
+          </div>
+        </div>
+
+        <div class="trip-meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">When</span>
+            <span id="metaDateTime" class="meta-value">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Pickup</span>
+            <span id="metaPickup" class="meta-value">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Coordinator</span>
+            <span id="metaContact" class="meta-value">—</span>
+          </div>
+        </div>
+
+        <div class="stats-grid" aria-label="Seat Availability">
+          <div class="stat-card stat-total">
+            <span class="stat-number" id="statTotal">40</span>
+            <span class="stat-label">Total Seats</span>
+          </div>
+          <div class="stat-card stat-empty">
+            <span class="stat-number" id="statEmpty">40</span>
+            <span class="stat-label">Empty</span>
+          </div>
+          <div class="stat-card stat-booked">
+            <span class="stat-number" id="statBooked">0</span>
+            <span class="stat-label">Full</span>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-track" aria-hidden="true">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="progress-caption">
+            <span id="progressText">40 of 40 seats empty</span>
+            <span id="lastUpdated" class="muted">Loading…</span>
+          </div>
+        </div>
+      </header>
+
+      <section id="hostToolbar" class="host-toolbar hidden" aria-label="Host Controls">
+        <div class="host-toolbar-title">
+          <span class="host-badge">Host Unlocked</span>
+          <span class="muted">Tap empty seats to select &amp; allot, or tap a full seat to edit/move.</span>
+        </div>
+        <div class="host-toolbar-actions">
+          <button type="button" id="editMetaBtn" class="btn btn-ghost btn-sm">Edit Bus Info</button>
+          <button type="button" id="exportBtn" class="btn btn-ghost btn-sm">Export Backup</button>
+          <label class="btn btn-ghost btn-sm file-btn">
+            Import Backup
+            <input type="file" id="importInput" accept="application/json" hidden />
+          </label>
+          <button type="button" id="resetBusBtn" class="btn btn-danger-ghost btn-sm">Clear All</button>
+        </div>
+      </section>
+
+      <div id="moveBanner" class="banner banner-accent hidden">
+        <span id="moveBannerText">Select a destination seat on the bus map…</span>
+        <button type="button" id="cancelMoveBtn" class="btn btn-ghost btn-sm">Cancel Move</button>
+      </div>
+
+      <main class="workspace-grid">
+        <section class="card bus-panel" aria-label="Bus Seat Map">
+          <div class="panel-header">
+            <div>
+              <h2>40-Seat Coach Layout</h2>
+              <p id="mapHint" class="muted small">Tap any seat to check details</p>
+            </div>
+            <div class="legend" aria-label="Seat Legend">
+              <span class="legend-item"><i class="swatch swatch-empty"></i>Empty</span>
+              <span class="legend-item"><i class="swatch swatch-full"></i>Full</span>
+              <span class="legend-item host-only-inline hidden"><i class="swatch swatch-selected"></i>Selected</span>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Find guest, family, or seat (e.g. Sharma, 2A)…"
+              aria-label="Search guest or seat"
+            />
+            <div class="filter-pills" role="group" aria-label="Filter seats">
+              <button type="button" class="pill active" data-filter="all">All</button>
+              <button type="button" class="pill" data-filter="empty">Empty</button>
+              <button type="button" class="pill" data-filter="booked">Full</button>
+            </div>
+          </div>
+
+          <div class="bus-chassis">
+            <div class="bus-front">
+              <div class="front-badge door-badge">Door</div>
+              <div class="windshield">FRONT OF BUS</div>
+              <div class="front-badge driver-badge">Driver</div>
+            </div>
+
+            <div class="col-headers" aria-hidden="true">
+              <span>A<small>Win</small></span>
+              <span>B<small>Aisle</small></span>
+              <span class="aisle-col">Aisle</span>
+              <span>C<small>Aisle</small></span>
+              <span>D<small>Win</small></span>
+            </div>
+
+            <div id="seatGrid" class="seat-grid" role="grid" aria-label="40 bus seats"></div>
+
+            <div class="bus-rear">BACK OF BUS</div>
+          </div>
+        </section>
+
+        <aside class="card summary-panel" aria-label="Family Allotment List">
+          <div class="panel-header">
+            <div>
+              <h2>Family &amp; Passenger List</h2>
+              <p id="groupCountLabel" class="muted small">0 families / bookings</p>
+            </div>
+          </div>
+          <div id="familyList" class="family-list"></div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Sticky multi-seat selection bar (Host Mode) -->
+    <div id="selectionBar" class="selection-bar hidden" role="region" aria-label="Selected Seats">
+      <div class="selection-info">
+        <strong id="selectionCount">0 seats selected</strong>
+        <span id="selectionCodes" class="muted small"></span>
+      </div>
+      <div class="selection-actions">
+        <button type="button" id="clearSelectionBtn" class="btn btn-ghost">Clear</button>
+        <button type="button" id="allotSelectedBtn" class="btn btn-primary">Allot Seats</button>
+      </div>
+    </div>
+
+    <!-- PIN Modal -->
+    <div id="pinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="pinModalTitle">Unlock Host Mode</h3>
+          <button type="button" class="icon-close" data-close="pinModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="pinForm" class="modal-body">
+          <p class="muted small">Enter your Host PIN to allot, edit, or release seats.</p>
+          <label class="field">
+            <span>Host PIN</span>
+            <input type="password" id="pinInput" inputmode="numeric" autocomplete="current-password" placeholder="Default: 1234" required />
+          </label>
+          <p id="pinError" class="error-text hidden"></p>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-close="pinModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Unlock</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Book / Allot Modal -->
+    <div id="bookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bookModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="bookModalTitle">Allot Seats</h3>
+          <button type="button" class="icon-close" data-close="bookModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="bookForm" class="modal-body">
+          <div class="selected-seats-pill" id="bookSeatList"></div>
+          <label class="field">
+            <span>Guest or Family Name *</span>
+            <input type="text" id="guestNameInput" list="existingGuests" maxlength="60" placeholder="e.g. Sharma Family or Uncle Raj" required />
+            <datalist id="existingGuests"></datalist>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Group / Side</span>
+              <select id="groupSelect">
+                <option value="Bride Family">Bride Family</option>
+                <option value="Groom Family">Groom Family</option>
+                <option value="Elders / VIP">Elders / VIP</option>
+                <option value="Friends">Friends</option>
+                <option value="Family">Family</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Phone (Optional)</span>
+              <input type="tel" id="phoneInput" maxlength="30" placeholder="Optional" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Pickup / Note (Optional)</span>
+            <input type="text" id="noteInput" maxlength="120" placeholder="e.g. Hotel Taj Gate 2, needs front seat" />
+          </label>
+          <p id="bookError" class="error-text hidden"></p>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-close="bookModal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="bookSubmitBtn">Confirm Allotment</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Seat Details Modal (Family View + Host Edit) -->
+    <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="detailModalTitle">Seat Details</h3>
+          <button type="button" class="icon-close" data-close="detailModal" aria-label="Close">&times;</button>
+        </div>
+        <div id="detailBody" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Edit Trip Metadata Modal -->
+    <div id="metaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="metaModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="metaModalTitle">Edit Wedding Bus Info</h3>
+          <button type="button" class="icon-close" data-close="metaModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="metaForm" class="modal-body">
+          <label class="field">
+            <span>Bus Title</span>
+            <input type="text" id="metaTitleInput" maxlength="80" required />
+          </label>
+          <label class="field">
+            <span>Subtitle / Coach Info</span>
+            <input type="text" id="metaSubtitleInput" maxlength="100" />
+          </label>
+          <label class="field">
+            <span>Date &amp; Departure Time</span>
+            <input type="text" id="metaDateInput" maxlength="100" />
+          </label>
+          <label class="field">
+            <span>Pickup Point</span>
+            <input type="text" id="metaPickupInput" maxlength="120" />
+          </label>
+          <label class="field">
+            <span>Coordinator Name &amp; Phone</span>
+            <input type="text" id="metaContactInput" maxlength="80" />
+          </label>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-close="metaModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Details</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

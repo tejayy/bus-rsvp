@@ -1,0 +1,2 @@
+# Copy this file to .dev.vars for local `wrangler pages dev`
+HOST_PIN=1234
